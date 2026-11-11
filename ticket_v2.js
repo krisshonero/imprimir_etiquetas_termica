@@ -8,7 +8,13 @@
 //       propina sugerida se calcula sobre el total con descuento
 //   { codigo: { codigo, porcentaje, tope, expira } } -> código para la
 //       próxima compra al final del ticket
+//
+// Descuento por vencimiento (por producto, opcional): el ítem trae
+// valor_lista y desc_venc_pct -> bajo el producto se imprime
+// "antes $5500 (-20%)" (la térmica no tacha). notaDescVenc (opcional)
+// se imprime en letra chica (líneas con prefijo LETRA_CHICA, ver printer_v2).
 // =====================================================================
+const LETRA_CHICA = '~ ';
 const ANCHO = 42; // Ancho del ticket en caracteres
 const EMPRESA = "   DISTRITO URBANO   ";
 const CAFETERIA_NOMBRE = "Velora Cafetería";
@@ -18,7 +24,7 @@ function centrar(texto) {
     return ' '.repeat(Math.floor(pad)) + texto + ' '.repeat(Math.ceil(pad));
 }
 
-function generarTicket(mesa, items, pedidosIds, descuento) {
+function generarTicket(mesa, items, pedidosIds, descuento, notaDescVenc) {
     const ahora = new Date();
     const fecha = ahora.toLocaleDateString('es-CL'); // dd-mm-yyyy
 
@@ -32,6 +38,11 @@ function generarTicket(mesa, items, pedidosIds, descuento) {
         const nombre = String(item.receta_nombre || item.receta || '').substring(0, 22).padEnd(22, ' ');
         const precioStr = `$${valor}`.padStart(20, ' ');
         lineasItems.push(`${nombre}${precioStr}`);
+        const lista = parseInt(item.valor_lista) || 0;
+        const pct = parseInt(item.desc_venc_pct) || 0;
+        if (lista > valor && pct > 0) {
+            lineasItems.push(`  antes $${lista} (-${pct}%)`);
+        }
     });
 
     const aplicado = descuento && descuento.aplicado ? descuento.aplicado : null;
@@ -85,6 +96,9 @@ function generarTicket(mesa, items, pedidosIds, descuento) {
     ticket += mesa.toLowerCase().includes('auto')?'':'Prop. sug. (10%): '.padStart(ANCHO - propinaStr.length) + propinaStr + '\n';
     ticket += ('Total '+(mesa.toLowerCase().includes('auto')?'(IVA inc.):':':')).padStart(ANCHO - totalStr.length) + totalStr + '\n';
 
+    if (notaDescVenc) {
+        ticket += LETRA_CHICA + String(notaDescVenc) + '\n';
+    }
     ticket += lineaSeparadora + '\n';
     ticket += centrar('Gracias por tu compra') + '\n';
 
@@ -105,4 +119,4 @@ function generarTicket(mesa, items, pedidosIds, descuento) {
     return ticket;
 }
 
-module.exports = { generarTicket };
+module.exports = { generarTicket, LETRA_CHICA };

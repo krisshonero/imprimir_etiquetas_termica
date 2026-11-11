@@ -11,6 +11,7 @@ const config = require("./config");
 // =====================================================================
 
 const ANCHO_DOBLE = 21;    // a doble ancho caben la mitad
+const LETRA_CHICA = '~ ';  // ticket_v2.js: línea en letra chica (fuente B)
 
 /**
  * Imprime un ticket con el contenido dado.
@@ -34,13 +35,22 @@ async function printTicket(content) {
     // Se imprime en tramos: texto normal y, destacadas, las líneas del
     // número de pedido y del código de descuento
     const destacada = (l) => l.trim().startsWith('N: ') || l.trim().startsWith('CODIGO: ');
+    const chica = (l) => l.startsWith(LETRA_CHICA);
     const lineas = String(content).split('\n');
-    if (!lineas.some(destacada)) {
+    if (!lineas.some(l => destacada(l) || chica(l))) {
       printer.println(content);
     } else {
       let tramo = [];
       const imprimirTramo = () => { if (tramo.length) printer.println(tramo.join('\n')); tramo = []; };
       lineas.forEach(l => {
+        if (chica(l)) {
+          // Letra chica (fuente B): nota del descuento por vencimiento
+          imprimirTramo();
+          printer.setTypeFontB();
+          printer.println(l.substring(LETRA_CHICA.length));
+          printer.setTypeFontA();
+          return;
+        }
         if (!destacada(l)) { tramo.push(l); return; }
         imprimirTramo();
         const linea = l.trim();
