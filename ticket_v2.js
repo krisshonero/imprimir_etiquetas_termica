@@ -13,6 +13,10 @@
 // valor_lista y desc_venc_pct -> bajo el producto se imprime
 // "antes $5500 (-20%)" (la térmica no tacha). notaDescVenc (opcional)
 // se imprime en letra chica (líneas con prefijo LETRA_CHICA, ver printer_v2).
+//
+// Extras de bebidas (opcional): el ítem trae id_padre -> se imprime como
+// "  + Shot extra de café            $400" bajo su bebida (main_v2.js los
+// deja ordenados justo después de ella).
 // =====================================================================
 const LETRA_CHICA = '~ ';
 const ANCHO = 42; // Ancho del ticket en caracteres
@@ -35,8 +39,13 @@ function generarTicket(mesa, items, pedidosIds, descuento, notaDescVenc) {
         const valor = parseInt(item.valor) || 0;
         subtotal += valor;
         // Nombre: máximo 22 caracteres, precio: 10 caracteres (incluyendo signo $)
-        const nombre = String(item.receta_nombre || item.receta || '').substring(0, 22).padEnd(22, ' ');
-        const precioStr = `$${valor}`.padStart(20, ' ');
+        // Extra de una bebida (trae id_padre): va sangrado con "+" bajo su
+        // bebida y con más ancho para el nombre (32 + 10 de precio).
+        const esExtra = item.id_padre !== undefined && item.id_padre !== null;
+        const anchoNombre = esExtra ? 32 : 22;
+        const base = String(item.receta_nombre || item.receta || '');
+        const nombre = (esExtra ? '  + ' + base.replace(/·/g, '-') : base).substring(0, anchoNombre).padEnd(anchoNombre, ' ');
+        const precioStr = `$${valor}`.padStart(ANCHO - anchoNombre, ' ');
         lineasItems.push(`${nombre}${precioStr}`);
         const lista = parseInt(item.valor_lista) || 0;
         const pct = parseInt(item.desc_venc_pct) || 0;

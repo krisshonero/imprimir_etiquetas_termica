@@ -134,6 +134,20 @@ async function reintentarConfirmaciones() {
 // ---------------------------------------------------------------------
 // Impresión
 // ---------------------------------------------------------------------
+// Extras de bebidas (id_padre = ítem de la bebida): cada extra justo debajo
+// de su bebida, en el orden en que se agregó. Un ticket sin extras (o un
+// servidor sin id_padre) queda exactamente igual que antes.
+function ordenarConExtras(items) {
+    const ids = new Set(items.map(i => Number(i.id_item)));
+    const esExtra = (i) => i.id_padre !== undefined && i.id_padre !== null && ids.has(Number(i.id_padre));
+    const resultado = [];
+    items.filter(i => !esExtra(i)).forEach(i => {
+        resultado.push(i);
+        items.filter(e => esExtra(e) && Number(e.id_padre) === Number(i.id_item)).forEach(e => resultado.push(e));
+    });
+    return resultado;
+}
+
 async function procesar(trabajo) {
     const id = trabajo.id_trabajo;
     const c = trabajo.contenido || {};
@@ -146,8 +160,8 @@ async function procesar(trabajo) {
 
     let texto;
     try {
-        const items = (Array.isArray(c.items) ? c.items : []).slice()
-            .sort((a, b) => (a.id_pedido - b.id_pedido) || (a.id_item - b.id_item));
+        const items = ordenarConExtras((Array.isArray(c.items) ? c.items : []).slice()
+            .sort((a, b) => (a.id_pedido - b.id_pedido) || (a.id_item - b.id_item)));
         if (!items.length) throw new Error("ticket sin productos");
         const pedidos = (Array.isArray(c.pedidos) ? c.pedidos : []).slice().sort((a, b) => a - b);
         texto = generarTicket(String(c.mesa_nombre || c.mesa || "Mesa"), items, pedidos, c.descuento || null, c.desc_venc_nota || null);
